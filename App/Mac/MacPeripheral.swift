@@ -1,0 +1,316 @@
+import CoreBluetooth
+import Foundation
+import os
+import Security
+
+enum MacPeripheralEvent {
+    case bluetooth(Bool)
+    case paired(Bool)
+    case message(String)
+}
+
+/// Advertises a small Bluetooth service and locks the screen only after a valid request.
+final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
+    var onEvent: ((MacPeripheralEvent) -> Void)?
+
+    private let queue = DispatchQueue(label: "wh.zhangjp.lockmini.peripheral")
+    private var manager: CBPeripheralManager?
+    private var command: CBMutableCharacteristic?
+    private var info: CBMutableCharacteristic?
+    private var serviceAdded = false
+    private var machineAllowed = false
+    private var computerName = "Mac mini"
+    private var nonce = NonceWindow(value: Data(repeating: 0, count: LockMiniIDs.nonceLength), issuedAt: .distantPast)
+    private var partial: [UUID: Data] = [:]
+    private var pending: (Data, CBCentral)?
+    private var lastLock = Date.distantPast
+    private let pairing = PairingSession()
+    private let log = Logger(subsystem: "wh.zhangjp.lockmini", category: "peripheral")
+
+    func start() {
+        queue.async {
+            guard self.manager == nil else { return }
+            self.rotateNonce(now: Date())
+            self.manager = CBPeripheralManager(
+                delegate: self,
+                queue: self.queue,
+                options: [CBPeripheralManagerOptionShowPowerAlertKey: true]
+            )
+        }
+    }
+
+    func updateMachine(allowed: Bool, name: String) {
+        queue.async {
+            self.machineAllowed = allowed
+            self.computerName = name
+            self.refreshAdvertising()
+        }
+    }
+
+    func issueCode() -> String? {
+        pairing.issue()
+    }
+
+    func currentCode() -> String? {
+        pairing.current()
+    }
+
+    func clearCode() {
+        pairing.clear()
+    }
+
+    func unpair() {
+        MacSecretStore.delete()
+        pairing.clear()
+        emit(.paired(false))
+        emit(.message("已解除配对"))
+    }
+
+    func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
+        let on = peripheral.state == .poweredOn
+        emit(.bluetooth(on))
+        guard on else { return }
+        if !serviceAdded {
+            let command = CBMutableCharacteristic(
+                type: LockMiniUUIDs.command,
+                properties: [.write, .indicate],
+                value: nil,
+                permissions: [.writeable]
+            )
+            let info = CBMutableCharacteristic(
+                type: LockMiniUUIDs.info,
+                properties: [.read],
+                value: nil,
+                permissions: [.readable]
+            )
+            let service = CBMutableService(type: LockMiniUUIDs.service, primary: true)
+            service.characteristics = [command, info]
+            self.command = command
+            self.info = info
+            peripheral.add(service)
+            serviceAdded = true
+        } else {
+            refreshAdvertising()
+        }
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+        if let error {
+            log.error("service add failed: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        refreshAdvertising()
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
+        guard request.characteristic.uuid == LockMiniUUIDs.info else {
+            peripheral.respond(to: request, withResult: .attributeNotFound)
+            return
+        }
+        let payload = currentInfo()
+        guard request.offset <= payload.count else {
+            peripheral.respond(to: request, withResult: .invalidOffset)
+            return
+        }
+        request.value = payload.subdata(in: request.offset..<payload.count)
+        peripheral.respond(to: request, withResult: .success)
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+        for request in requests {
+            guard request.characteristic.uuid == LockMiniUUIDs.command else {
+                peripheral.respond(to: request, withResult: .attributeNotFound)
+                continue
+            }
+            let result = accept(request)
+            peripheral.respond(to: request, withResult: result)
+        }
+    }
+
+    func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) {
+        guard let pending, let command else { return }
+        self.pending = nil
+        if !peripheral.updateValue(pending.0, for: command, onSubscribedCentrals: [pending.1]) {
+            self.pending = pending
+        }
+    }
+
+    private func refreshAdvertising() {
+        guard let manager, manager.state == .poweredOn else { return }
+        if machineAllowed {
+            if !manager.isAdvertising {
+                manager.startAdvertising([
+                    CBAdvertisementDataServiceUUIDsKey: [LockMiniUUIDs.service],
+                    CBAdvertisementDataLocalNameKey: "LockMini"
+                ])
+            }
+        } else if manager.isAdvertising {
+            manager.stopAdvertising()
+        }
+    }
+
+    private func accept(_ request: CBATTRequest) -> CBATTError.Code {
+        let id = request.central.identifier
+        let chunk = request.value ?? Data()
+        var buffer = partial[id] ?? Data()
+        if request.offset == 0 {
+            buffer = chunk
+        } else if request.offset == buffer.count {
+            buffer.append(chunk)
+        } else {
+            return .invalidOffset
+        }
+        guard let opcode = buffer.first else {
+            partial[id] = buffer
+            return .success
+        }
+        let needed: Int
+        switch opcode {
+        case 0x01: needed = 7
+        case 0x02: needed = 42
+        default:
+            partial[id] = nil
+            reply(.error(.malformed), to: request.central)
+            return .success
+        }
+        guard buffer.count >= needed else {
+            partial[id] = buffer
+            return .success
+        }
+        partial[id] = nil
+        handle(buffer.prefix(needed), from: request.central)
+        return .success
+    }
+
+    private func handle(_ data: Data, from central: CBCentral) {
+        guard machineAllowed else {
+            reply(.error(.notAllowedMachine), to: central)
+            return
+        }
+        guard let command = Wire.decodeCommand(data) else {
+            reply(.error(.malformed), to: central)
+            return
+        }
+        switch command {
+        case .pair(let code):
+            handlePair(code, from: central)
+        case .lock(let token, let nonce, let rssi):
+            handleLock(token: token, nonce: nonce, rssi: rssi, from: central)
+        }
+    }
+
+    private func handlePair(_ code: String, from central: CBCentral) {
+        switch pairing.match(code) {
+        case .missing:
+            reply(.error(.badCode), to: central)
+        case .expired:
+            reply(.error(.expiredCode), to: central)
+        case .mismatch:
+            reply(.error(.badCode), to: central)
+        case .accepted:
+            guard let token = randomBytes(LockMiniIDs.tokenLength) else {
+                reply(.error(.malformed), to: central)
+                return
+            }
+            MacSecretStore.save(token)
+            emit(.paired(true))
+            emit(.message(Copy.pairedMac))
+            reply(.pairOK(token: token, preset: PresetStore.load()), to: central)
+            log.info("paired a nearby watch or phone")
+        }
+    }
+
+    private func handleLock(token: Data, nonce: Data, rssi: Int, from central: CBCentral) {
+        guard let saved = MacSecretStore.load(), Wire.tokensMatch(saved, token) else {
+            reply(.error(.badToken), to: central)
+            rotateNonce(now: Date())
+            return
+        }
+        let now = Date()
+        if self.nonce.value == Data(repeating: 0, count: LockMiniIDs.nonceLength) {
+            reply(.error(.badNonce), to: central)
+            return
+        }
+        guard self.nonce.accepts(nonce, now: now) else {
+            reply(.error(.badNonce), to: central)
+            rotateNonce(now: now)
+            return
+        }
+        let preset = PresetStore.load()
+        switch decideProximity(rssi: rssi, minimumRSSI: preset.minimumRSSI) {
+        case .nearby:
+            break
+        case .tooFar, .unknown:
+            reply(.error(.tooFar), to: central)
+            rotateNonce(now: now)
+            log.info("rejected lock, reported rssi \(rssi)")
+            return
+        }
+        if now.timeIntervalSince(lastLock) < 2 {
+            reply(.alreadyLocked, to: central)
+            rotateNonce(now: now)
+            return
+        }
+        DispatchQueue.main.async {
+            LockScreenAction.lock { result in
+                self.queue.async {
+                    self.lastLock = Date()
+                    self.rotateNonce(now: Date())
+                    switch result {
+                    case .locked:
+                        self.reply(.locked, to: central)
+                        self.emit(.message(Copy.lockedOK))
+                        self.log.info("locked the screen")
+                    case .alreadyLocked:
+                        self.reply(.alreadyLocked, to: central)
+                        self.emit(.message(Copy.alreadyLocked))
+                    case .needsAccessibility:
+                        self.reply(.error(.needsAccessibility), to: central)
+                        self.emit(.message(Copy.needsAccessibility))
+                    case .failed:
+                        self.reply(.error(.malformed), to: central)
+                        self.emit(.message(Copy.denied))
+                    }
+                }
+            }
+        }
+    }
+
+    private func currentInfo() -> Data {
+        let payload = InfoPayload(
+            paired: MacSecretStore.load() != nil,
+            accessibilityGranted: LockScreenAction.isTrusted(),
+            machineAllowed: machineAllowed,
+            preset: PresetStore.load(),
+            nonce: nonce.value,
+            name: computerName
+        )
+        return Wire.encodeInfo(payload) ?? Data([LockMiniIDs.infoVersion])
+    }
+
+    private func rotateNonce(now: Date) {
+        nonce = nonce.rotated(to: randomBytes(LockMiniIDs.nonceLength) ?? Data(repeating: 0, count: 8), now: now)
+    }
+
+    private func reply(_ response: Response, to central: CBCentral) {
+        guard let command, let manager else { return }
+        let data = Wire.encodeResponse(response)
+        if !manager.updateValue(data, for: command, onSubscribedCentrals: [central]) {
+            pending = (data, central)
+        }
+    }
+
+    private func emit(_ event: MacPeripheralEvent) {
+        DispatchQueue.main.async { [weak self] in
+            self?.onEvent?(event)
+        }
+    }
+
+    private func randomBytes(_ count: Int) -> Data? {
+        var data = Data(count: count)
+        let status = data.withUnsafeMutableBytes { buffer in
+            SecRandomCopyBytes(kSecRandomDefault, count, buffer.baseAddress!)
+        }
+        return status == errSecSuccess ? data : nil
+    }
+}

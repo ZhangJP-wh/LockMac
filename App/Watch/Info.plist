@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>锁定 Mac</string>
+	<key>WKApplication</key>
+	<true/>
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>wh.zhangjp.lockmini</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>用来发现旁边的 Mac mini，并请它锁屏。</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>用来发现旁边的 Mac mini，并请它锁屏。</string>
+</dict>
+</plist>
