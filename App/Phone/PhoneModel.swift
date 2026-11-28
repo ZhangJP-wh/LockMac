@@ -10,7 +10,11 @@ final class PhoneModel: ObservableObject {
     @Published var isPaired = false
     @Published var macName = ""
 
+    @Published private(set) var displayAsleep: Bool?
+    @Published private(set) var screenError: String?
+
     private let sync = PhoneSync()
+    private var screenRead: Task<ClientOutcome, Never>?
 
     func start() {
         reload()
@@ -57,33 +61,71 @@ final class PhoneModel: ObservableObject {
         }
     }
 
-    func lock() {
-        guard let token = PairingStore.token else {
-            status = Copy.needPair
-            isPaired = false
-            return
+    func monitorScreen() async {
+        guard isPaired else { return }
+        while !Task.isCancelled {
+            await refreshScreen()
+            do {
+                try await Task.sleep(for: .seconds(3))
+            } catch {
+                return
+            }
         }
+    }
+
+    private func refreshScreen() async {
+        guard !busy, screenRead == nil, let token = PairingStore.token else { return }
+        let peripheralID = PairingStore.peripheralID
+        let read = Task {
+            await LockMiniClient.shared.screen(token: token, peripheralID: peripheralID, perform: false)
+        }
+        screenRead = read
+        let outcome = await read.value
+        screenRead = nil
+        guard !Task.isCancelled, !busy, PairingStore.token == token else { return }
+
+        if case .displayStatus(let asleep) = outcome {
+            displayAsleep = asleep
+            screenError = nil
+        } else {
+            displayAsleep = nil
+            screenError = OutcomeCopy.line(for: outcome)
+        }
+    }
+
+    func controlScreen() {
+        guard !busy, displayAsleep != nil, let token = PairingStore.token else { return }
         busy = true
-        status = Copy.locking
+        status = Copy.phoneWorking
+        let read = screenRead
+        let peripheralID = PairingStore.peripheralID
         Task {
-            let outcome = await LockMiniClient.shared.lock(token: token)
+            // Finish the in-flight read before using the shared Bluetooth client.
+            if let read { _ = await read.value }
+            let outcome = await LockMiniClient.shared.screen(token: token, peripheralID: peripheralID, perform: true)
             busy = false
-            if case .locked(let id) = outcome {
-                PairingStore.peripheralID = id
-            }
-            if case .rejected(.badToken) = outcome {
-                PairingStore.forget()
-                isPaired = false
-            }
+            displayAsleep = nil
             status = OutcomeCopy.line(for: outcome)
+            if case .rejected(.badToken) = outcome {
+                clearPairing()
+            } else {
+                await refreshScreen()
+            }
         }
     }
 
     func forget() {
+        guard !busy else { return }
+        clearPairing()
+        status = Copy.phoneIntro
+    }
+
+    private func clearPairing() {
         PairingStore.forget()
         isPaired = false
         macName = ""
-        status = Copy.phoneIntro
+        displayAsleep = nil
+        screenError = nil
         sync.pushForget()
     }
 }

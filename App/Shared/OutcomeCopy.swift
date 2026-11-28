@@ -5,6 +5,8 @@ enum OutcomeCopy {
         switch outcome {
         case .locked(_):
             return Copy.lockedOK
+        case .displayStatus(let asleep):
+            return asleep ? Copy.phoneDisplayAsleep : Copy.phoneDisplayAwake
         case .displayWakeRequested:
             return Copy.displayWakeRequested
         case .alreadyLocked(_):
@@ -55,6 +57,8 @@ enum OutcomeCopy {
             return Copy.denied
         case .busy:
             return Copy.busy
+        case .needsMacUpdate:
+            return Copy.phoneNeedsMacUpdate
         case .displayWakeFailed:
             return Copy.displayWakeFailed
         case .tooFar:

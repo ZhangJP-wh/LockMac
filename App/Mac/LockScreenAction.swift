@@ -66,16 +66,7 @@ enum LockScreenAction {
     static func lock(wakeIfLocked: Bool = false, completion: @escaping (LockResult) -> Void) {
         dispatchPrecondition(condition: .onQueue(.main))
         if screenLooksLocked() {
-            guard wakeIfLocked, CGDisplayIsAsleep(CGMainDisplayID()) != 0 else {
-                completion(.alreadyLocked)
-                return
-            }
-            let result = IOPMAssertionDeclareUserActivity(
-                "LockMac Watch display wake" as CFString,
-                kIOPMUserActiveLocal,
-                &displayActivity
-            )
-            completion(result == kIOReturnSuccess ? .displayWakeRequested : .displayWakeFailed)
+            completion(wakeIfLocked && displayIsAsleep ? wakeDisplay() : .alreadyLocked)
             return
         }
         guard isTrusted() else {
@@ -97,6 +88,27 @@ enum LockScreenAction {
             up.post(tap: .cghidEventTap)
             confirmLock(until: .now() + 2, completion: completion)
         }
+    }
+
+    static var displayIsAsleep: Bool {
+        CGDisplayIsAsleep(CGMainDisplayID()) != 0
+    }
+
+    static func controlDisplay(completion: @escaping (LockResult) -> Void) {
+        if displayIsAsleep {
+            completion(wakeDisplay())
+        } else {
+            lock(completion: completion)
+        }
+    }
+
+    private static func wakeDisplay() -> LockResult {
+        let result = IOPMAssertionDeclareUserActivity(
+            "LockMac display wake" as CFString,
+            kIOPMUserActiveLocal,
+            &displayActivity
+        )
+        return result == kIOReturnSuccess ? .displayWakeRequested : .displayWakeFailed
     }
 
     private static func confirmLock(until deadline: DispatchTime, completion: @escaping (LockResult) -> Void) {

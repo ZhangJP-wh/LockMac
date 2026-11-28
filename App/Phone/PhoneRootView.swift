@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PhoneRootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = PhoneModel()
 
     var body: some View {
@@ -14,13 +15,15 @@ struct PhoneRootView: View {
                     } else {
                         pairCard
                     }
-                    steps
-                    Text(Copy.safetyHelp)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Text(Copy.distanceHelp)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    if !model.isPaired {
+                        steps
+                        Text(Copy.safetyHelp)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Text(Copy.distanceHelp)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .padding(20)
                 .frame(maxWidth: 560, alignment: .leading)
@@ -31,6 +34,17 @@ struct PhoneRootView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear { model.start() }
+        .task(id: scenePhase == .active && model.isPaired) {
+            guard scenePhase == .active, model.isPaired else { return }
+            await model.monitorScreen()
+        }
+    }
+
+    private var headerDetail: String {
+        if model.isPaired {
+            return model.macName.isEmpty ? "已配对的 Mac mini" : model.macName
+        }
+        return "还没配对，先输入配对码"
     }
 
     private var header: some View {
@@ -42,7 +56,7 @@ struct PhoneRootView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Copy.appName)
                     .font(.title2.weight(.semibold))
-                Text(model.macName.isEmpty ? "手表控制中心的锁屏按钮" : model.macName)
+                Text(headerDetail)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -52,13 +66,22 @@ struct PhoneRootView: View {
 
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if model.isPaired {
+                Text("最近操作")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if model.busy {
-                HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     ProgressView()
                     Text(model.status)
+                        .font(model.isPaired ? .title3.weight(.semibold) : .body)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text(model.status)
+                    .font(model.isPaired ? .title3.weight(.semibold) : .body)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if !model.watchStatus.isEmpty {
                 Text(model.watchStatus)
@@ -94,16 +117,28 @@ struct PhoneRootView: View {
     }
 
     private var pairedActions: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Copy.pairedOK)
-                .font(.headline)
-            Button { model.lock() } label: { Text(Copy.phoneLock) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(model.busy)
-            Text(Copy.phoneLockHelp)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        let asleep = model.displayAsleep
+        return VStack(alignment: .leading, spacing: 12) {
+            if let asleep {
+                Text(asleep ? Copy.phoneDisplayAsleep : Copy.phoneDisplayAwake)
+                    .font(.subheadline)
+            } else {
+                Text(model.screenError ?? Copy.phoneReadingDisplay)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Button { model.controlScreen() } label: {
+                Label(
+                    asleep.map { $0 ? Copy.phoneWake : Copy.phoneLock } ?? Copy.phoneScreenUnavailable,
+                    systemImage: asleep == true ? "sun.max" : LockSymbol.name
+                )
+                .font(.title3.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(model.busy || asleep == nil)
             Button(role: .destructive) { model.forget() } label: { Text(Copy.forgetLocal) }
                 .disabled(model.busy)
         }

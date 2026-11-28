@@ -5,7 +5,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>锁定 Mac mini</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>用来和旁边的 Mac mini 配对，并在你站在旁边时锁屏。</string>
+	<string>用来读取附近 Mac mini 的显示器状态，并请求锁屏或点亮屏幕。</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>用来和旁边的 Mac mini 配对，并在你站在旁边时锁屏。</string>
 	<key>UILaunchScreen</key>

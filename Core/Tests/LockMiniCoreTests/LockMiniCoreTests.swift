@@ -79,6 +79,28 @@ final class LockMiniCoreTests: XCTestCase {
         XCTAssertEqual(Wire.encodeInfo(info).flatMap(Wire.decodeInfo), info)
     }
 
+    func testPhoneScreenRequestsAndStatusRoundTrip() {
+        let token = Data(repeating: 1, count: LockMiniIDs.tokenLength)
+        let nonce = Data(repeating: 2, count: LockMiniIDs.nonceLength)
+        for perform in [false, true] {
+            let command = Command.screen(token: token, nonce: nonce, rssi: -55, perform: perform)
+            XCTAssertEqual(Wire.encodeCommand(command).flatMap(Wire.decodeCommand), command)
+        }
+        for asleep in [false, true] {
+            let response = Response.displayStatus(asleep: asleep)
+            XCTAssertEqual(Wire.decodeResponse(Wire.encodeResponse(response)), response)
+        }
+        XCTAssertNil(Wire.decodeResponse(Data([0x85, 2])))
+
+        var info = InfoPayload(
+            paired: true, accessibilityGranted: true, machineAllowed: true,
+            preset: .room, nonce: nonce, name: "Mac mini"
+        )
+        XCTAssertEqual(Wire.encodeInfo(info).flatMap(Wire.decodeInfo)?.supportsScreenControl, false)
+        info.supportsScreenControl = true
+        XCTAssertEqual(Wire.encodeInfo(info).flatMap(Wire.decodeInfo), info)
+    }
+
     func testProximity() {
         XCTAssertEqual(decideProximity(rssi: -70, minimumRSSI: ProximityPreset.room.minimumRSSI), .nearby)
         XCTAssertEqual(decideProximity(rssi: -71, minimumRSSI: ProximityPreset.room.minimumRSSI), .tooFar)

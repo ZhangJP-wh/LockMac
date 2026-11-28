@@ -10,7 +10,7 @@ enum Copy {
     static let intentTitle = "锁定 Mac mini"
 
     static let lockedOK = "已锁定 Mac mini"
-    static let displayWakeRequested = "已请求点亮 Mac mini 的锁屏界面"
+    static let displayWakeRequested = "已请求点亮 Mac mini 的屏幕"
     static let displayWakeFailed = "Mac mini 没能点亮屏幕"
     static let alreadyLocked = "Mac mini 本来就是锁屏"
     static let tooFar = "离 Mac mini 太远，没有锁定"
@@ -76,8 +76,14 @@ enum Copy {
     static let lockButton = "锁定屏幕"
     static let codeField = "六位数字"
     static let stepsTitle = "怎么装到手表控制中心"
-    static let phoneLock = "从这部 iPhone 试一次"
-    static let phoneLockHelp = "人要站在 Mac 旁边。真正的一键按钮在手表控制中心里。"
+    static let phoneLock = "锁定屏幕"
+    static let phoneWake = "点亮屏幕"
+    static let phoneDisplayAsleep = "Mac 屏幕已息屏"
+    static let phoneDisplayAwake = "Mac 屏幕亮着"
+    static let phoneReadingDisplay = "正在读取 Mac 屏幕状态…"
+    static let phoneScreenUnavailable = "暂时无法控制屏幕"
+    static let phoneWorking = "正在操作…"
+    static let phoneNeedsMacUpdate = "请先更新 Mac 上的 LockMac。"
 
     static let steps = [
         "在 Mac mini 上打开「锁定 Mac mini」，看到 6 位配对码。",
