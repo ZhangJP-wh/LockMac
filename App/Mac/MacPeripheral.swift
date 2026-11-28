@@ -141,7 +141,7 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
             if !manager.isAdvertising {
                 manager.startAdvertising([
                     CBAdvertisementDataServiceUUIDsKey: [LockMiniUUIDs.service],
-                    CBAdvertisementDataLocalNameKey: "LockMini"
+                    CBAdvertisementDataLocalNameKey: "LockMac"
                 ])
             }
         } else if manager.isAdvertising {
@@ -313,4 +313,10 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
         }
         return status == errSecSuccess ? data : nil
     }
+}
+
+private enum LockMiniUUIDs {
+    static let service = CBUUID(string: LockMiniIDs.service)
+    static let command = CBUUID(string: LockMiniIDs.command)
+    static let info = CBUUID(string: LockMiniIDs.info)
 }

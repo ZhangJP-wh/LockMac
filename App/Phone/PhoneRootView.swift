@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PhoneRootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = PhoneModel()
 
     var body: some View {
@@ -30,7 +31,27 @@ struct PhoneRootView: View {
             .navigationTitle(Text(Copy.appName))
             .navigationBarTitleDisplayMode(.inline)
         }
-        .onAppear { model.start() }
+        .onAppear {
+            model.start()
+            model.lockIfAlreadyPairedOnOpen()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                model.noteBackgrounded()
+            case .active:
+                model.lockIfAlreadyPairedOnOpen()
+            default:
+                break
+            }
+        }
+    }
+
+    private var headerDetail: String {
+        if model.isPaired {
+            return model.macName.isEmpty ? "已配对的 Mac mini" : model.macName
+        }
+        return "还没配对，先输入配对码"
     }
 
     private var header: some View {
@@ -42,7 +63,7 @@ struct PhoneRootView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Copy.appName)
                     .font(.title2.weight(.semibold))
-                Text(model.macName.isEmpty ? "手表控制中心的锁屏按钮" : model.macName)
+                Text(headerDetail)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -52,13 +73,22 @@ struct PhoneRootView: View {
 
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if model.isPaired {
+                Text("这次的结果")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if model.busy {
-                HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     ProgressView()
                     Text(model.status)
+                        .font(model.isPaired ? .title3.weight(.semibold) : .body)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text(model.status)
+                    .font(model.isPaired ? .title3.weight(.semibold) : .body)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if !model.watchStatus.isEmpty {
                 Text(model.watchStatus)
@@ -95,17 +125,19 @@ struct PhoneRootView: View {
 
     private var pairedActions: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(Copy.pairedOK)
-                .font(.headline)
-            Button { model.lock() } label: { Text(Copy.phoneLock) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(model.busy)
+            Button { model.lock() } label: {
+                Label(Copy.phoneLock, systemImage: LockSymbol.name)
+                    .font(.title3.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(model.busy)
             Text(Copy.phoneLockHelp)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Button(role: .destructive) { model.forget() } label: { Text(Copy.forgetLocal) }
-                .disabled(model.busy)
         }
     }
 

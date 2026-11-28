@@ -312,6 +312,24 @@ final class LockMiniClient: NSObject, CBCentralManagerDelegate, CBPeripheralDele
     }
 }
 
+/// Locks the one Mac mini saved on this phone or Watch.
+/// The Watch control and the iPhone app both call this, then the same Bluetooth command.
+enum NearbyLock {
+    static func perform(showPowerAlert: Bool) async -> ClientOutcome {
+        guard let token = PairingStore.token else { return .notPaired }
+        let outcome = await LockMiniClient.shared.lock(token: token, showPowerAlert: showPowerAlert)
+        switch outcome {
+        case .locked(let id), .alreadyLocked(let id):
+            PairingStore.peripheralID = id
+        case .rejected(.badToken):
+            PairingStore.forget()
+        default:
+            break
+        }
+        return outcome
+    }
+}
+
 enum LockMiniUUIDs {
     static let service = CBUUID(string: LockMiniIDs.service)
     static let command = CBUUID(string: LockMiniIDs.command)

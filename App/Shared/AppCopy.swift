@@ -2,8 +2,8 @@ import Foundation
 
 /// Every user-facing sentence lives here, in short Simplified Chinese.
 enum Copy {
-    static let appName = "锁定 Mac mini"
-    static let watchName = "锁定 Mac"
+    static let appName = "LockMac"
+    static let watchName = "LockMac"
     static let controlTitle = "锁定"
     static let controlDisplayName = "锁定 Mac"
     static let controlDescription = "人在旁边时锁定 Mac mini"
@@ -13,9 +13,9 @@ enum Copy {
     static let alreadyLocked = "Mac mini 本来就是锁屏"
     static let tooFar = "离 Mac mini 太远，没有锁定"
     static let unknownRange = "没法确认你在不在旁边，没有锁定"
-    static let notFound = "找不到 Mac mini。请确认菜单栏工具开着，而且 Mac 没有睡眠。"
+    static let notFound = "找不到 Mac mini。请确认菜单栏工具开着，而且 Mac 没有睡眠或关机。没有锁定。"
     static let timedOut = "Mac mini 没有回应。"
-    static let needPair = "还没配对。请先打开手表上的「锁定 Mac」。"
+    static let needPair = "还没配对。请先打开手表上的「LockMac」。"
     static let bluetoothOff = "蓝牙没开。"
     static let bluetoothDenied = "没有蓝牙权限。"
     static let bluetoothUnsupported = "这台设备不能用蓝牙。"
@@ -34,7 +34,7 @@ enum Copy {
     static let phoneIntro = "把配对码填在下面。人要站在 Mac mini 旁边。"
     static let noWatch = "这部 iPhone 还没有配对 Apple Watch。"
     static let watchAppMissing = "手表上还没有这个 App。请先在 Xcode 里运行到 iPhone，并让手表保持解锁。"
-    static let sentToWatch = "已发给手表。请打开一次手表上的「锁定 Mac」，看到「已配对」。"
+    static let sentToWatch = "已发给手表。请打开一次手表上的「LockMac」，看到「已配对」。"
     static let watchSyncFailed = "没能发给手表。请打开手表 App，直接输入配对码。"
     static let forgetLocal = "忘掉这台 Mac"
 
@@ -64,7 +64,7 @@ enum Copy {
     static let bluetoothReady = "蓝牙已打开，正在等待手表"
     static let bluetoothNotReady = "请先打开 Mac 的蓝牙"
     static let waitingCode = "生成一个 6 位配对码，站在旁边用 iPhone 或手表输入。"
-    static let pairedMac = "已经配对。手表可以锁屏了。"
+    static let pairedMac = "已经配对。在旁边时，手表或 iPhone 都可以锁屏。"
     static let codeCopied = "配对码已复制"
     static let localLocked = "已让这台 Mac 锁屏。如果屏幕没锁上，再检查辅助功能。"
     static let menuOpen = "打开主窗口"
@@ -74,13 +74,13 @@ enum Copy {
     static let lockButton = "锁定屏幕"
     static let codeField = "六位数字"
     static let stepsTitle = "怎么装到手表控制中心"
-    static let phoneLock = "从这部 iPhone 试一次"
-    static let phoneLockHelp = "人要站在 Mac 旁边。真正的一键按钮在手表控制中心里。"
+    static let phoneLock = "锁定屏幕"
+    static let phoneLockHelp = "已经配对时，打开这个 App 就会锁定旁边那一台 Mac mini。太远、找不到、Mac 在睡眠或关机，都不会锁。这个按钮可以再试一次。"
 
     static let steps = [
-        "在 Mac mini 上打开「锁定 Mac mini」，看到 6 位配对码。",
+        "在 Mac mini 上打开「LockMac」，看到 6 位配对码。",
         "人站在 Mac 旁边，在这里输入配对码。",
-        "打开手表上的「锁定 Mac」，等到显示已配对。也可以在手表上直接输入配对码。",
+        "打开手表上的「LockMac」，等到显示已配对。也可以在手表上直接输入配对码。",
         "按手表侧边按钮，滑到最下面，点「编辑」，添加「锁定 Mac」。"
     ]
 
