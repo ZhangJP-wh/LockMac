@@ -1,4 +1,4 @@
-# 锁定 Mac mini
+# LockMac
 
 人在 Mac mini 附近时，可以用 Apple Watch 控制中心或 iPhone 上的 LockMac 锁屏和点亮显示器。
 
@@ -6,7 +6,7 @@
 
 锁屏和苹果菜单里的「锁屏」是同一件事。手表控制中心也可以点亮已锁定的屏幕，之后仍用 macOS 平时的方式解锁。
 
-源码在公开仓库 [ZhangJP-wh/LockMac](https://github.com/ZhangJP-wh/LockMac)。工程文件夹和 Xcode 工程仍然叫 LockMini。
+源码在公开仓库 [ZhangJP-wh/LockMac](https://github.com/ZhangJP-wh/LockMac)。Xcode 工程文件叫 `LockMac.xcodeproj`。
 
 ## 给谁用
 
@@ -23,10 +23,10 @@
 
 ## 先看这四步
 
-1. 在 Mac mini 上打开「锁定 Mac mini」，允许蓝牙和辅助功能，生成一个 6 位配对码。
+1. 在 Mac mini 上打开「LockMac」，允许蓝牙和辅助功能，生成一个 6 位配对码。
 2. 人站在 Mac 旁边，用 iPhone 或手表输入这个配对码。
-3. 打开一次手表上的「锁定 Mac」，看到「已配对」。
-4. 按手表侧边按钮，滑到最下面，点「编辑」，添加「锁定 Mac」。
+3. 打开一次手表上的「LockMac」，看到「已配对」。
+4. 按手表侧边按钮，滑到最下面，点「编辑」，添加「LockMac」。
 
 之后人在旁边时，点这个按钮，Mac mini 就会锁屏。离得远就不会锁。
 
@@ -38,11 +38,11 @@
 - 显示器息屏但 Mac 仍在运行时，按钮显示「点亮屏幕」。如果 Mac 已锁定，点亮后仍需正常解锁。
 - 读不到状态时，页面会显示原因并继续刷新。整台 Mac 睡眠或关机时，蓝牙无法送达。
 
-打开页面只读取状态，点按钮才执行。更新时用 Xcode 的 `LockMiniMac` 更新 Mac 端，再用 `LockMini` 更新 iPhone 端。已有配对可继续使用。
+打开页面只读取状态，点按钮才执行。更新时用 Xcode 的 `LockMacMac` 更新 Mac 端，再用 `LockMac` 更新 iPhone 端。已有配对可继续使用。
 
 ## 用手表点亮锁屏界面
 
-确保 Mac 端和手表端都已更新。人在附近时，点手表控制中心的「锁定 Mac」，由 Mac mini 根据当前状态处理。
+确保 Mac 端和手表端都已更新。人在附近时，点手表控制中心的「LockMac」，由 Mac mini 根据当前状态处理。
 
 | Mac mini 当前状态 | 点一下控制中心按钮 |
 | --- | --- |
@@ -51,7 +51,7 @@
 | 已锁屏，显示器已亮 | 保持锁屏 |
 | 整台 Mac 已睡眠或关机 | 无法通过现有蓝牙链路唤醒 |
 
-更新时先在 Xcode 用 `LockMiniMac` 更新 Mac 端，再用 `LockMini` 更新配对的 iPhone 和手表。已有配对可继续使用。手表 App 里的锁屏按钮继续只执行锁屏。
+更新时先在 Xcode 用 `LockMacMac` 更新 Mac 端，再用 `LockMac` 更新配对的 iPhone 和手表。已有配对可继续使用。手表 App 里的锁屏按钮继续只执行锁屏。
 
 验证时，保持 Mac 醒着并等至少 30 秒，然后点一次手表控制中心按钮确认首击锁屏。等待显示器自行休眠，再点同一个按钮，确认显示的是锁屏界面。
 
@@ -60,27 +60,27 @@
 这些步骤要在 **Mac mini 自己** 上用 Xcode 签名和安装。
 
 1. 在 Mac mini 上打开 App Store，安装 **Xcode**。装完打开一次，等它把额外组件下完。需要带 watchOS 26 的 Xcode（Xcode 26 或更新）。
-2. 把这个文件夹拷到 Mac mini，双击 `LockMini.xcodeproj`。
+2. 把这个文件夹拷到 Mac mini，双击 `LockMac.xcodeproj`。
 3. 菜单栏点 Xcode → 设置（Settings）→ 账户（Accounts）→ 加号，登录你的 Apple ID。没有付费开发者账号也可以，用免费的 Apple ID 就能装到自己的设备上。
 4. 左边点蓝色的工程图标。上面有四个目标，都要把「签名与功能」（Signing & Capabilities）里的团队（Team）选成你的 Apple ID：
-   - `LockMiniMac`（装在 Mac mini 上）
-   - `LockMini`（装在 iPhone 上，会带上手表）
-   - `LockMiniWatch`
-   - `LockMiniWatchWidget`
-5. 如果提示标识符被人占用了，把 Bundle Identifier 末尾加上你自己的几个字母。四个都要改，并且手表那两个要保持这样的关系：iPhone 是 `….lockmini`，手表是 `….lockmini.watchkitapp`，控制按钮是 `….lockmini.watchkitapp.widgets`。`LockMiniWatch` 的 Info.plist 里，`WKCompanionAppBundleIdentifier` 要和 iPhone 的 Bundle Identifier 一样。
-6. 窗口顶部方案选 **LockMiniMac**，设备选这台 Mac mini，按运行（三角形）。
-7. 弹出蓝牙时选允许。再到「系统设置 → 隐私与安全性 → 辅助功能」，把「锁定 Mac mini」打开。没有这一步，按钮点了也不会锁屏。
-8. 用数据线把 iPhone 接到 Mac mini。方案改成 **LockMini**，设备选你的 iPhone，按运行。手表戴在手上并解锁。第一次会问要不要装到手表上，选安装。
-9. 如果签名报错里有 App Groups：点 `LockMiniWatch`，再点「+ Capability」，选 App Groups，加上 `group.wh.zhangjp.lockmini`。`LockMiniWatchWidget` 也做一遍，组名要一模一样。
+   - `LockMacMac`（装在 Mac mini 上）
+   - `LockMac`（装在 iPhone 上，会带上手表）
+   - `LockMacWatch`
+   - `LockMacWatchWidget`
+5. 如果提示标识符被人占用了，把 Bundle Identifier 末尾加上你自己的几个字母。四个都要改，并且手表那两个要保持这样的关系：iPhone 是 `….lockmini`，手表是 `….lockmini.watchkitapp`，控制按钮是 `….lockmini.watchkitapp.widgets`。`LockMacWatch` 的 Info.plist 里，`WKCompanionAppBundleIdentifier` 要和 iPhone 的 Bundle Identifier 一样。
+6. 窗口顶部方案选 **LockMacMac**，设备选这台 Mac mini，按运行（三角形）。
+7. 弹出蓝牙时选允许。再到「系统设置 → 隐私与安全性 → 辅助功能」，把「LockMac」打开。没有这一步，按钮点了也不会锁屏。
+8. 用数据线把 iPhone 接到 Mac mini。方案改成 **LockMac**，设备选你的 iPhone，按运行。手表戴在手上并解锁。第一次会问要不要装到手表上，选安装。
+9. 如果签名报错里有 App Groups：点 `LockMacWatch`，再点「+ Capability」，选 App Groups，加上 `group.wh.zhangjp.lockmini`。`LockMacWatchWidget` 也做一遍，组名要一模一样。
 
 免费 Apple ID 装上的 App，大约 7 天后会打不开。到时候用 Xcode 再运行一次就好。这是苹果的规定。
 
-想以后不打开 Xcode 也能用 Mac 上的工具：Xcode 菜单「产品（Product）→ 在访达中显示构建文件夹」，把里面的 `LockMini.app` 拖到「应用程序」。菜单栏会出现锁屏图标。窗口里可以勾上「登录后自动打开」。
+要在访达的「应用程序」里找到 LockMac，先退出 Xcode 正在运行的副本。从 Xcode 菜单「产品（Product）→ 在访达中显示构建文件夹」找到 `LockMac.app`，拖进「应用程序」，再从那里打开。需要开机登录后自动运行时，在这份 App 的窗口里勾选「登录后自动打开」。
 
 ## 第一次配对
 
 1. 点菜单栏的锁屏图标，或打开 App，点「生成配对码」。码只在屏幕上，10 分钟内有效，用过就作废。
-2. 人站在 Mac 旁边。iPhone 上打开「锁定 Mac mini」，输入这 6 个数。手表上也能直接输入。
+2. 人站在 Mac 旁边。iPhone 上打开「LockMac」，输入这 6 个数。手表上也能直接输入。
 3. 如果是在 iPhone 上配对的，再打开一次手表 App，等到显示「已配对」。
 4. 回到手表控制中心，按上面的第 4 步把按钮加上。它在你自己的 App 那一组，不在「来自 iPhone」里。
 
@@ -127,11 +127,12 @@ App 图标是按同一个意思另外画的，方便你在主屏幕上认出它�
 **点了没反应。**  
 先看手表上的字。常见的是：还没配对、离得太远、Mac 上的工具没开、Mac 在睡眠，或辅助功能没允许。
 
-**控制中心里找不到「锁定 Mac」。**  
+**控制中心里找不到「LockMac」**
+
 确认手表是 watchOS 26 或更新。先打开一次手表上的 App。编辑控制中心时，在你的 App 那一组里找，不要去「来自 iPhone」。那个分组会在 iPhone 上执行，距离就不是手表到 Mac 的距离了。这个按钮只做在手表里。
 
 **屏幕没锁上，但手表说已经锁定。**  
-回到 Mac，看辅助功能里有没有「锁定 Mac mini」。也可以点「在这台 Mac 上试一次锁定」。
+回到 Mac，看辅助功能里有没有「LockMac」。也可以点「在这台 Mac 上试一次锁定」。
 
 **提示这不是 Mac mini。**  
 本工具看到 MacBook、iMac、Mac Studio、Mac Pro 会直接停掉，不会在那些电脑上等待手表。认不出来的新型号也不会擅自锁屏。Mac14,3 以及系统自己报名为 Mac mini 的机器可以。
@@ -168,8 +169,8 @@ python3 scripts/check_core_rules.py
 习惯用命令行编译的人，在 Mac 上可以：
 
 ```bash
-xcodebuild -project LockMini.xcodeproj -scheme LockMiniMac -destination 'platform=macOS' build
-xcodebuild -project LockMini.xcodeproj -scheme LockMini -destination 'generic/platform=iOS' build
+xcodebuild -project LockMac.xcodeproj -scheme LockMacMac -destination 'platform=macOS' build
+xcodebuild -project LockMac.xcodeproj -scheme LockMac -destination 'generic/platform=iOS' build
 ```
 
 图标和示意图可以用 `python3 scripts/render_assets.py` 重新画。工程文件可以用 `python3 scripts/generate_xcodeproj.py` 重新生成。

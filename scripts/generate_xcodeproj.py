@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write LockMini.xcodeproj. Run from the repository root."""
+"""Write LockMac.xcodeproj. Run from the repository root."""
 
 from __future__ import annotations
 
@@ -213,7 +213,7 @@ def base_target_settings(product: str, bundle: str, info: str, extra: dict) -> d
 
 
 def write_scheme(name: str, target_id: str, product: str) -> None:
-    folder = ROOT / "LockMini.xcodeproj" / "xcshareddata" / "xcschemes"
+    folder = ROOT / "LockMac.xcodeproj" / "xcshareddata" / "xcschemes"
     folder.mkdir(parents=True, exist_ok=True)
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Scheme
@@ -234,7 +234,7 @@ def write_scheme(name: str, target_id: str, product: str) -> None:
                BlueprintIdentifier = "{target_id}"
                BuildableName = "{product}"
                BlueprintName = "{name}"
-               ReferencedContainer = "container:LockMini.xcodeproj">
+               ReferencedContainer = "container:LockMac.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -260,7 +260,7 @@ def write_scheme(name: str, target_id: str, product: str) -> None:
          BlueprintIdentifier = "{target_id}"
          BuildableName = "{product}"
          BlueprintName = "{name}"
-         ReferencedContainer = "container:LockMini.xcodeproj">
+         ReferencedContainer = "container:LockMac.xcodeproj">
       </BuildableReference>
    </LaunchAction>
    <ProfileAction
@@ -274,7 +274,7 @@ def write_scheme(name: str, target_id: str, product: str) -> None:
          BlueprintIdentifier = "{target_id}"
          BuildableName = "{product}"
          BlueprintName = "{name}"
-         ReferencedContainer = "container:LockMini.xcodeproj">
+         ReferencedContainer = "container:LockMac.xcodeproj">
       </BuildableReference>
    </ProfileAction>
    <AnalyzeAction
@@ -314,28 +314,28 @@ def main() -> None:
         "PBXFileReference",
         explicitFileType="wrapper.application",
         includeInIndex=0,
-        path="LockMini.app",
+        path="LockMac.app",
         sourceTree="BUILT_PRODUCTS_DIR",
     )
     phone_product = add(
         "PBXFileReference",
         explicitFileType="wrapper.application",
         includeInIndex=0,
-        path="LockMini.app",
+        path="LockMac.app",
         sourceTree="BUILT_PRODUCTS_DIR",
     )
     watch_product = add(
         "PBXFileReference",
         explicitFileType="wrapper.application",
         includeInIndex=0,
-        path="LockMiniWatch.app",
+        path="LockMac.app",
         sourceTree="BUILT_PRODUCTS_DIR",
     )
     widget_product = add(
         "PBXFileReference",
         explicitFileType="wrapper.app-extension",
         includeInIndex=0,
-        path="LockMiniWatchWidget.appex",
+        path="LockMacWidget.appex",
         sourceTree="BUILT_PRODUCTS_DIR",
     )
 
@@ -370,8 +370,8 @@ def main() -> None:
     # Targets are created after dependency objects, which need the target ids.
     # Create targets first with placeholder dependency lists, then patch them.
     widget_target = native_target(
-        "LockMiniWatchWidget",
-        "LockMiniWatchWidget",
+        "LockMacWatchWidget",
+        "LockMacWidget",
         "com.apple.product-type.app-extension",
         widget_product,
         [widget_sources, widget_frameworks, widget_resources],
@@ -379,8 +379,8 @@ def main() -> None:
         "CONFIG",
     )
     watch_target = native_target(
-        "LockMiniWatch",
-        "LockMiniWatch",
+        "LockMacWatch",
+        "LockMac",
         "com.apple.product-type.application",
         watch_product,
         [watch_sources, watch_frameworks, watch_resources, embed_widget],
@@ -388,8 +388,8 @@ def main() -> None:
         "CONFIG",
     )
     phone_target = native_target(
-        "LockMini",
-        "LockMini",
+        "LockMac",
+        "LockMac",
         "com.apple.product-type.application",
         phone_product,
         [phone_sources, phone_frameworks, phone_resources, embed_watch],
@@ -397,8 +397,8 @@ def main() -> None:
         "CONFIG",
     )
     mac_target = native_target(
-        "LockMiniMac",
-        "LockMini",
+        "LockMacMac",
+        "LockMac",
         "com.apple.product-type.application",
         mac_product,
         [mac_sources, mac_frameworks, mac_resources],
@@ -434,8 +434,8 @@ def main() -> None:
             remoteInfo=name,
         )
 
-    phone_dep = add("PBXTargetDependency", target=watch_target, targetProxy=proxy(watch_target, "LockMiniWatch"))
-    watch_dep = add("PBXTargetDependency", target=widget_target, targetProxy=proxy(widget_target, "LockMiniWatchWidget"))
+    phone_dep = add("PBXTargetDependency", target=watch_target, targetProxy=proxy(watch_target, "LockMacWatch"))
+    watch_dep = add("PBXTargetDependency", target=widget_target, targetProxy=proxy(widget_target, "LockMacWatchWidget"))
     OBJECTS[phone_target][1]["dependencies"] = [phone_dep]
     OBJECTS[watch_target][1]["dependencies"] = [watch_dep]
 
@@ -487,10 +487,10 @@ def main() -> None:
         release = dict(debug)
         return target_configs(debug, release)
 
-    OBJECTS[mac_target][1]["buildConfigurationList"] = pair("LockMini", "wh.zhangjp.lockmini.mac", "App/Mac/Info.plist", mac_extra)
-    OBJECTS[phone_target][1]["buildConfigurationList"] = pair("LockMini", "wh.zhangjp.lockmini", "App/Phone/Info.plist", phone_extra)
-    OBJECTS[watch_target][1]["buildConfigurationList"] = pair("LockMiniWatch", "wh.zhangjp.lockmini.watchkitapp", "App/Watch/Info.plist", watch_extra)
-    OBJECTS[widget_target][1]["buildConfigurationList"] = pair("LockMiniWatchWidget", "wh.zhangjp.lockmini.watchkitapp.widgets", "App/WatchWidget/Info.plist", widget_extra)
+    OBJECTS[mac_target][1]["buildConfigurationList"] = pair("LockMac", "wh.zhangjp.lockmini.mac", "App/Mac/Info.plist", mac_extra)
+    OBJECTS[phone_target][1]["buildConfigurationList"] = pair("LockMac", "wh.zhangjp.lockmini", "App/Phone/Info.plist", phone_extra)
+    OBJECTS[watch_target][1]["buildConfigurationList"] = pair("LockMac", "wh.zhangjp.lockmini.watchkitapp", "App/Watch/Info.plist", watch_extra)
+    OBJECTS[widget_target][1]["buildConfigurationList"] = pair("LockMacWidget", "wh.zhangjp.lockmini.watchkitapp.widgets", "App/WatchWidget/Info.plist", widget_extra)
 
     project_configs = config_list([
         xcconfig("Debug", COMMON_DEBUG),
@@ -519,7 +519,7 @@ def main() -> None:
     app_group = group("App", [shared_group, mac_group, phone_group, watch_group, widget_group], "App")
     core_root = group("Core", [core_group], "Core")
     products = group("Products", [mac_product, phone_product, watch_product, widget_product])
-    main = group("LockMini", [app_group, core_root, products])
+    main = group("LockMac", [app_group, core_root, products])
     OBJECTS[project_id][1]["mainGroup"] = main
     OBJECTS[project_id][1]["productRefGroup"] = products
 
@@ -554,13 +554,13 @@ def main() -> None:
     lines.append("}")
     lines.append("")
 
-    proj_dir = ROOT / "LockMini.xcodeproj"
+    proj_dir = ROOT / "LockMac.xcodeproj"
     proj_dir.mkdir(exist_ok=True)
     text = "\n".join(lines)
     (proj_dir / "project.pbxproj").write_text(text, encoding="utf-8")
-    write_scheme("LockMiniMac", mac_target, "LockMini.app")
-    write_scheme("LockMini", phone_target, "LockMini.app")
-    write_scheme("LockMiniWatch", watch_target, "LockMiniWatch.app")
+    write_scheme("LockMacMac", mac_target, "LockMac.app")
+    write_scheme("LockMac", phone_target, "LockMac.app")
+    write_scheme("LockMacWatch", watch_target, "LockMac.app")
 
     if text.count("{") != text.count("}"):
         raise SystemExit("unbalanced braces")

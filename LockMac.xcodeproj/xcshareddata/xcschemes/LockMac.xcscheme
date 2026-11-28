@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E00000000000000000000070"
-               BuildableName = "LockMini.app"
-               BlueprintName = "LockMini"
-               ReferencedContainer = "container:LockMini.xcodeproj">
+               BuildableName = "LockMac.app"
+               BlueprintName = "LockMac"
+               ReferencedContainer = "container:LockMac.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -41,9 +41,9 @@
       <BuildableReference
          BuildableIdentifier = "primary"
          BlueprintIdentifier = "E00000000000000000000070"
-         BuildableName = "LockMini.app"
-         BlueprintName = "LockMini"
-         ReferencedContainer = "container:LockMini.xcodeproj">
+         BuildableName = "LockMac.app"
+         BlueprintName = "LockMac"
+         ReferencedContainer = "container:LockMac.xcodeproj">
       </BuildableReference>
    </LaunchAction>
    <ProfileAction
@@ -55,9 +55,9 @@
       <BuildableReference
          BuildableIdentifier = "primary"
          BlueprintIdentifier = "E00000000000000000000070"
-         BuildableName = "LockMini.app"
-         BlueprintName = "LockMini"
-         ReferencedContainer = "container:LockMini.xcodeproj">
+         BuildableName = "LockMac.app"
+         BlueprintName = "LockMac"
+         ReferencedContainer = "container:LockMac.xcodeproj">
       </BuildableReference>
    </ProfileAction>
    <AnalyzeAction

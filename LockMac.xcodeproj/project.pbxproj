@@ -251,14 +251,14 @@
 			containerPortal = E00000000000000000000072;
 			proxyType = 1;
 			remoteGlobalIDString = E0000000000000000000006F;
-			remoteInfo = LockMiniWatch;
+			remoteInfo = LockMacWatch;
 		};
 		E00000000000000000000075 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = E00000000000000000000072;
 			proxyType = 1;
 			remoteGlobalIDString = E0000000000000000000006E;
-			remoteInfo = LockMiniWatchWidget;
+			remoteInfo = LockMacWatchWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -502,28 +502,28 @@
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
 			includeInIndex = 0;
-			path = LockMini.app;
+			path = LockMac.app;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		E00000000000000000000025 = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
 			includeInIndex = 0;
-			path = LockMini.app;
+			path = LockMac.app;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		E00000000000000000000026 = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
 			includeInIndex = 0;
-			path = LockMiniWatch.app;
+			path = LockMac.app;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		E00000000000000000000027 = {
 			isa = PBXFileReference;
 			explicitFileType = "wrapper.app-extension";
 			includeInIndex = 0;
-			path = LockMiniWatchWidget.appex;
+			path = LockMacWidget.appex;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 /* End PBXFileReference section */
@@ -684,7 +684,7 @@
 				E0000000000000000000008E,
 			);
 			sourceTree = "<group>";
-			name = LockMini;
+			name = LockMac;
 		};
 /* End PBXGroup section */
 
@@ -701,8 +701,8 @@
 			);
 			dependencies = (
 			);
-			name = LockMiniWatchWidget;
-			productName = LockMiniWatchWidget;
+			name = LockMacWatchWidget;
+			productName = LockMacWidget;
 			productReference = E00000000000000000000027;
 			productType = "com.apple.product-type.app-extension";
 		};
@@ -720,8 +720,8 @@
 			dependencies = (
 				E00000000000000000000076,
 			);
-			name = LockMiniWatch;
-			productName = LockMiniWatch;
+			name = LockMacWatch;
+			productName = LockMac;
 			productReference = E00000000000000000000026;
 			productType = "com.apple.product-type.application";
 		};
@@ -739,8 +739,8 @@
 			dependencies = (
 				E00000000000000000000074,
 			);
-			name = LockMini;
-			productName = LockMini;
+			name = LockMac;
+			productName = LockMac;
 			productReference = E00000000000000000000025;
 			productType = "com.apple.product-type.application";
 		};
@@ -756,8 +756,8 @@
 			);
 			dependencies = (
 			);
-			name = LockMiniMac;
-			productName = LockMini;
+			name = LockMacMac;
+			productName = LockMac;
 			productReference = E00000000000000000000024;
 			productType = "com.apple.product-type.application";
 		};
@@ -936,7 +936,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini.mac;
-				PRODUCT_NAME = LockMini;
+				PRODUCT_NAME = LockMac;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";
@@ -964,7 +964,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini.mac;
-				PRODUCT_NAME = LockMini;
+				PRODUCT_NAME = LockMac;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";
@@ -992,7 +992,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini;
-				PRODUCT_NAME = LockMini;
+				PRODUCT_NAME = LockMac;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";
@@ -1022,7 +1022,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini;
-				PRODUCT_NAME = LockMini;
+				PRODUCT_NAME = LockMac;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";
@@ -1052,7 +1052,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini.watchkitapp;
-				PRODUCT_NAME = LockMiniWatch;
+				PRODUCT_NAME = LockMac;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";
@@ -1081,7 +1081,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini.watchkitapp;
-				PRODUCT_NAME = LockMiniWatch;
+				PRODUCT_NAME = LockMac;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";
@@ -1110,7 +1110,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini.watchkitapp.widgets;
-				PRODUCT_NAME = LockMiniWatchWidget;
+				PRODUCT_NAME = LockMacWidget;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";
@@ -1140,7 +1140,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				MARKETING_VERSION = "1.0.0";
 				PRODUCT_BUNDLE_IDENTIFIER = wh.zhangjp.lockmini.watchkitapp.widgets;
-				PRODUCT_NAME = LockMiniWatchWidget;
+				PRODUCT_NAME = LockMacWidget;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = "5.0";

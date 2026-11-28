@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>锁定 Mac mini</string>
+	<string>LockMac</string>
+	<key>CFBundleName</key>
+	<string>LockMac</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>用来读取附近 Mac mini 的显示器状态，并请求锁屏或点亮屏幕。</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>

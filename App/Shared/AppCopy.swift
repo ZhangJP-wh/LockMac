@@ -2,10 +2,10 @@ import Foundation
 
 /// Every user-facing sentence lives here, in short Simplified Chinese.
 enum Copy {
-    static let appName = "锁定 Mac mini"
-    static let watchName = "锁定 Mac"
-    static let controlTitle = "锁定"
-    static let controlDisplayName = "锁定 Mac"
+    static let appName = "LockMac"
+    static let watchName = "LockMac"
+    static let controlTitle = "LockMac"
+    static let controlDisplayName = "LockMac"
     static let controlDescription = "人在旁边时锁定 Mac mini，或点亮已锁定的屏幕"
     static let intentTitle = "锁定 Mac mini"
 
@@ -17,7 +17,7 @@ enum Copy {
     static let unknownRange = "没法确认你在不在旁边，没有锁定"
     static let notFound = "找不到 Mac mini。请确认菜单栏工具开着，而且 Mac 没有睡眠。"
     static let timedOut = "Mac mini 没有回应。"
-    static let needPair = "还没配对。请先打开手表上的「锁定 Mac」。"
+    static let needPair = "还没配对。请先打开手表上的「LockMac」。"
     static let bluetoothOff = "蓝牙没开。"
     static let bluetoothDenied = "没有蓝牙权限。"
     static let bluetoothUnsupported = "这台设备不能用蓝牙。"
@@ -86,10 +86,10 @@ enum Copy {
     static let phoneNeedsMacUpdate = "请先更新 Mac 上的 LockMac。"
 
     static let steps = [
-        "在 Mac mini 上打开「锁定 Mac mini」，看到 6 位配对码。",
+        "在 Mac mini 上打开「LockMac」，看到 6 位配对码。",
         "人站在 Mac 旁边，在这里输入配对码。",
-        "打开手表上的「锁定 Mac」，等到显示已配对。也可以在手表上直接输入配对码。",
-        "按手表侧边按钮，滑到最下面，点「编辑」，添加「锁定 Mac」。"
+        "打开手表上的「LockMac」，等到显示已配对。也可以在手表上直接输入配对码。",
+        "按手表侧边按钮，滑到最下面，点「编辑」，添加「LockMac」。"
     ]
 
     static let nearHelp = "大约一臂之内。"
