@@ -4,6 +4,7 @@ import Foundation
 enum ClientOutcome: Equatable {
     case locked(peripheralID: String)
     case alreadyLocked(peripheralID: String)
+    case displayWakeRequested(peripheralID: String)
     case paired(token: Data, macName: String, peripheralID: String)
     case tooFar(rssi: Int)
     case bluetoothOff
@@ -29,8 +30,8 @@ final class LockMiniClient: NSObject, CBCentralManagerDelegate, CBPeripheralDele
         await run(.pair(code), showPowerAlert: showPowerAlert)
     }
 
-    func lock(token: Data, showPowerAlert: Bool = true) async -> ClientOutcome {
-        await run(.lock(token), showPowerAlert: showPowerAlert)
+    func lock(token: Data, showPowerAlert: Bool = true, wakeIfLocked: Bool = false) async -> ClientOutcome {
+        await run(.lock(token, wakeIfLocked: wakeIfLocked), showPowerAlert: showPowerAlert)
     }
 
     private func run(_ kind: Kind, showPowerAlert: Bool) async -> ClientOutcome {
@@ -128,12 +129,12 @@ final class LockMiniClient: NSObject, CBCentralManagerDelegate, CBPeripheralDele
         switch operation.kind {
         case .pair:
             minimum = ProximityPreset.pairingMinimumRSSI
-        case .lock:
+        case .lock(_, let wakeIfLocked):
             guard info.paired else {
                 finish(.notPaired)
                 return
             }
-            guard info.accessibilityGranted else {
+            guard info.accessibilityGranted || (wakeIfLocked && info.supportsDisplayWake) else {
                 finish(.rejected(.needsAccessibility))
                 return
             }
@@ -152,8 +153,11 @@ final class LockMiniClient: NSObject, CBCentralManagerDelegate, CBPeripheralDele
         switch operation.kind {
         case .pair(let code):
             payload = Wire.encodeCommand(.pair(code: code))
-        case .lock(let token):
-            payload = Wire.encodeCommand(.lock(token: token, nonce: info.nonce, rssi: rssi))
+        case .lock(let token, let wakeIfLocked):
+            payload = Wire.encodeCommand(.lock(
+                token: token, nonce: info.nonce, rssi: rssi,
+                wakeIfLocked: wakeIfLocked && info.supportsDisplayWake
+            ))
         }
         guard let payload else {
             finish(.rejected(.malformed))
@@ -260,6 +264,8 @@ final class LockMiniClient: NSObject, CBCentralManagerDelegate, CBPeripheralDele
             finish(.locked(peripheralID: id))
         case .alreadyLocked:
             finish(.alreadyLocked(peripheralID: id))
+        case .displayWakeRequested:
+            finish(.displayWakeRequested(peripheralID: id))
         case .error(let error):
             finish(.rejected(error))
         }
@@ -282,7 +288,7 @@ final class LockMiniClient: NSObject, CBCentralManagerDelegate, CBPeripheralDele
 
     private enum Kind {
         case pair(String)
-        case lock(Data)
+        case lock(Data, wakeIfLocked: Bool)
     }
 
     private final class Operation {

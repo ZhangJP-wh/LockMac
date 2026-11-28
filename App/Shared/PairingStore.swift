@@ -1,6 +1,6 @@
 import Foundation
 
-/// Token shared by the Watch app and its control. The token can only ask the Mac to lock.
+/// Pairing token shared by the Watch app and its control.
 enum PairingStore {
     static let appGroupID = "group.wh.zhangjp.lockmini"
 

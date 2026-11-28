@@ -2,10 +2,13 @@ import ApplicationServices
 import AppKit
 import CoreGraphics
 import Foundation
+import IOKit.pwr_mgt
 
 enum LockResult: Equatable {
     case locked
     case alreadyLocked
+    case displayWakeRequested
+    case displayWakeFailed
     case needsAccessibility
     case failed
 }
@@ -16,6 +19,7 @@ enum LockResult: Equatable {
 enum LockScreenAction {
     /// kVK_ANSI_Q in Apple's HIToolbox Events.h.
     private static let qKey: CGKeyCode = 0x0C
+    private static var displayActivity: IOPMAssertionID = 0
 
     static func startObserving() {
         let center = DistributedNotificationCenter.default()
@@ -59,10 +63,19 @@ enum LockScreenAction {
         }
     }
 
-    static func lock(completion: @escaping (LockResult) -> Void) {
+    static func lock(wakeIfLocked: Bool = false, completion: @escaping (LockResult) -> Void) {
         dispatchPrecondition(condition: .onQueue(.main))
         if screenLooksLocked() {
-            completion(.alreadyLocked)
+            guard wakeIfLocked, CGDisplayIsAsleep(CGMainDisplayID()) != 0 else {
+                completion(.alreadyLocked)
+                return
+            }
+            let result = IOPMAssertionDeclareUserActivity(
+                "LockMac Watch display wake" as CFString,
+                kIOPMUserActiveLocal,
+                &displayActivity
+            )
+            completion(result == kIOReturnSuccess ? .displayWakeRequested : .displayWakeFailed)
             return
         }
         guard isTrusted() else {
@@ -80,11 +93,20 @@ enum LockScreenAction {
         up.flags = flags
         down.post(tap: .cghidEventTap)
         // Apple's lock shortcut is in the group that needs a short hold.
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.25) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             up.post(tap: .cghidEventTap)
-            DispatchQueue.main.async {
-                LockState.shared.markLocked()
-                completion(.locked)
+            confirmLock(until: .now() + 2, completion: completion)
+        }
+    }
+
+    private static func confirmLock(until deadline: DispatchTime, completion: @escaping (LockResult) -> Void) {
+        if screenLooksLocked() {
+            completion(.locked)
+        } else if DispatchTime.now() >= deadline {
+            completion(.failed)
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                confirmLock(until: deadline, completion: completion)
             }
         }
     }

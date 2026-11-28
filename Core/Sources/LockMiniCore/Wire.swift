@@ -21,12 +21,15 @@ public enum LockWireError: UInt8, Equatable, Sendable, CaseIterable {
     case expiredCode = 7
     case malformed = 8
     case tooFar = 9
+    case busy = 10
+    case displayWakeFailed = 11
 }
 
 public struct InfoPayload: Equatable, Sendable {
     public var paired: Bool
     public var accessibilityGranted: Bool
     public var machineAllowed: Bool
+    public var supportsDisplayWake: Bool
     public var preset: ProximityPreset
     public var nonce: Data
     public var name: String
@@ -37,11 +40,13 @@ public struct InfoPayload: Equatable, Sendable {
         machineAllowed: Bool,
         preset: ProximityPreset,
         nonce: Data,
-        name: String
+        name: String,
+        supportsDisplayWake: Bool = false
     ) {
         self.paired = paired
         self.accessibilityGranted = accessibilityGranted
         self.machineAllowed = machineAllowed
+        self.supportsDisplayWake = supportsDisplayWake
         self.preset = preset
         self.nonce = nonce
         self.name = name
@@ -50,13 +55,14 @@ public struct InfoPayload: Equatable, Sendable {
 
 public enum Command: Equatable, Sendable {
     case pair(code: String)
-    case lock(token: Data, nonce: Data, rssi: Int)
+    case lock(token: Data, nonce: Data, rssi: Int, wakeIfLocked: Bool = false)
 }
 
 public enum Response: Equatable, Sendable {
     case pairOK(token: Data, preset: ProximityPreset)
     case locked
     case alreadyLocked
+    case displayWakeRequested
     case error(LockWireError)
 }
 
@@ -67,6 +73,7 @@ public enum Wire {
         if info.paired { flags |= 1 << 0 }
         if info.accessibilityGranted { flags |= 1 << 1 }
         if info.machineAllowed { flags |= 1 << 2 }
+        if info.supportsDisplayWake { flags |= 1 << 3 }
         var data = Data([
             LockMiniIDs.infoVersion,
             flags,
@@ -91,7 +98,8 @@ public enum Wire {
             machineAllowed: flags & (1 << 2) != 0,
             preset: preset,
             nonce: nonce,
-            name: name
+            name: name,
+            supportsDisplayWake: flags & (1 << 3) != 0
         )
     }
 
@@ -102,10 +110,10 @@ public enum Wire {
             var data = Data([0x01])
             data.append(contentsOf: code.utf8)
             return data
-        case .lock(let token, let nonce, let rssi):
+        case .lock(let token, let nonce, let rssi, let wakeIfLocked):
             guard token.count == LockMiniIDs.tokenLength else { return nil }
             guard nonce.count == LockMiniIDs.nonceLength else { return nil }
-            var data = Data([0x02])
+            var data = Data([wakeIfLocked ? 0x03 : 0x02])
             data.append(token)
             data.append(nonce)
             data.append(UInt8(bitPattern: Int8(clamping: rssi)))
@@ -121,14 +129,14 @@ public enum Wire {
             let code = String(data: data.subdata(in: 1..<7), encoding: .utf8) ?? ""
             guard isSixDigits(code) else { return nil }
             return .pair(code: code)
-        case 0x02:
+        case 0x02, 0x03:
             guard data.count == 1 + LockMiniIDs.tokenLength + LockMiniIDs.nonceLength + 1 else { return nil }
             let tokenEnd = 1 + LockMiniIDs.tokenLength
             let nonceEnd = tokenEnd + LockMiniIDs.nonceLength
             let token = data.subdata(in: 1..<tokenEnd)
             let nonce = data.subdata(in: tokenEnd..<nonceEnd)
             let rssi = Int(Int8(bitPattern: data[nonceEnd]))
-            return .lock(token: token, nonce: nonce, rssi: rssi)
+            return .lock(token: token, nonce: nonce, rssi: rssi, wakeIfLocked: first == 0x03)
         default:
             return nil
         }
@@ -146,6 +154,8 @@ public enum Wire {
             return Data([0x82])
         case .alreadyLocked:
             return Data([0x83])
+        case .displayWakeRequested:
+            return Data([0x84])
         case .error(let error):
             return Data([0x8F, error.rawValue])
         }
@@ -165,6 +175,9 @@ public enum Wire {
         case 0x83:
             guard data.count == 1 else { return nil }
             return .alreadyLocked
+        case 0x84:
+            guard data.count == 1 else { return nil }
+            return .displayWakeRequested
         case 0x8F:
             guard data.count == 2, let error = LockWireError(rawValue: data[1]) else { return nil }
             return .error(error)
@@ -211,9 +224,13 @@ public struct NonceWindow: Equatable, Sendable {
         self.lifetime = lifetime
     }
 
+    public func isValid(at now: Date) -> Bool {
+        let age = now.timeIntervalSince(issuedAt)
+        return age >= 0 && age <= lifetime
+    }
+
     public func accepts(_ presented: Data, now: Date) -> Bool {
-        guard presented.count == LockMiniIDs.nonceLength else { return false }
-        guard now.timeIntervalSince(issuedAt) <= lifetime else { return false }
+        guard presented.count == LockMiniIDs.nonceLength, isValid(at: now) else { return false }
         return Wire.tokensMatch(presented, value)
     }
 

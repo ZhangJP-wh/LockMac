@@ -6,10 +6,12 @@ enum Copy {
     static let watchName = "锁定 Mac"
     static let controlTitle = "锁定"
     static let controlDisplayName = "锁定 Mac"
-    static let controlDescription = "人在旁边时锁定 Mac mini"
+    static let controlDescription = "人在旁边时锁定 Mac mini，或点亮已锁定的屏幕"
     static let intentTitle = "锁定 Mac mini"
 
     static let lockedOK = "已锁定 Mac mini"
+    static let displayWakeRequested = "已请求点亮 Mac mini 的锁屏界面"
+    static let displayWakeFailed = "Mac mini 没能点亮屏幕"
     static let alreadyLocked = "Mac mini 本来就是锁屏"
     static let tooFar = "离 Mac mini 太远，没有锁定"
     static let unknownRange = "没法确认你在不在旁边，没有锁定"

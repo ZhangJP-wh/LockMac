@@ -5,6 +5,8 @@ enum OutcomeCopy {
         switch outcome {
         case .locked(_):
             return Copy.lockedOK
+        case .displayWakeRequested:
+            return Copy.displayWakeRequested
         case .alreadyLocked(_):
             return Copy.alreadyLocked
         case .paired(_, _, _):
@@ -51,6 +53,10 @@ enum OutcomeCopy {
             return Copy.expiredCode
         case .malformed:
             return Copy.denied
+        case .busy:
+            return Copy.busy
+        case .displayWakeFailed:
+            return Copy.displayWakeFailed
         case .tooFar:
             return Copy.tooFar
         }

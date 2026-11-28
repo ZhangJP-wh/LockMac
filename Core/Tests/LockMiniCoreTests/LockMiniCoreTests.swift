@@ -60,6 +60,25 @@ final class LockMiniCoreTests: XCTestCase {
         XCTAssertTrue(window.accepts(Data(repeating: 4, count: 8), now: start.addingTimeInterval(5)))
     }
 
+    func testControlCanRequestDisplayWakeWithoutChangingLegacyLockPackets() {
+        let token = Data(repeating: 1, count: LockMiniIDs.tokenLength)
+        let nonce = Data(repeating: 2, count: LockMiniIDs.nonceLength)
+        let lock = Command.lock(token: token, nonce: nonce, rssi: -50)
+        let lockOrWake = Command.lock(token: token, nonce: nonce, rssi: -50, wakeIfLocked: true)
+        XCTAssertEqual(Wire.encodeCommand(lock)?.first, 0x02)
+        XCTAssertEqual(Wire.encodeCommand(lockOrWake)?.first, 0x03)
+        XCTAssertEqual(Wire.encodeCommand(lockOrWake).flatMap(Wire.decodeCommand), lockOrWake)
+        XCTAssertEqual(Wire.decodeResponse(Wire.encodeResponse(.displayWakeRequested)), .displayWakeRequested)
+
+        var info = InfoPayload(
+            paired: true, accessibilityGranted: true, machineAllowed: true,
+            preset: .room, nonce: nonce, name: "Mac mini"
+        )
+        XCTAssertEqual(Wire.encodeInfo(info).flatMap(Wire.decodeInfo)?.supportsDisplayWake, false)
+        info.supportsDisplayWake = true
+        XCTAssertEqual(Wire.encodeInfo(info).flatMap(Wire.decodeInfo), info)
+    }
+
     func testProximity() {
         XCTAssertEqual(decideProximity(rssi: -70, minimumRSSI: ProximityPreset.room.minimumRSSI), .nearby)
         XCTAssertEqual(decideProximity(rssi: -71, minimumRSSI: ProximityPreset.room.minimumRSSI), .tooFar)

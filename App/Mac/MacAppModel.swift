@@ -121,6 +121,10 @@ final class MacAppModel: ObservableObject {
                     self.lastResult = Copy.localLocked
                 case .alreadyLocked:
                     self.lastResult = Copy.alreadyLocked
+                case .displayWakeRequested:
+                    self.lastResult = Copy.displayWakeRequested
+                case .displayWakeFailed:
+                    self.lastResult = Copy.displayWakeFailed
                 case .needsAccessibility:
                     self.lastResult = Copy.accessibilityMissing
                 case .failed:

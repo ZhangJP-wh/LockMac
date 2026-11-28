@@ -20,17 +20,16 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
     private var serviceAdded = false
     private var machineAllowed = false
     private var computerName = "Mac mini"
-    private var nonce = NonceWindow(value: Data(repeating: 0, count: LockMiniIDs.nonceLength), issuedAt: .distantPast)
+    private var challenges: [UUID: NonceWindow] = [:]
     private var partial: [UUID: Data] = [:]
     private var pending: (Data, CBCentral)?
-    private var lastLock = Date.distantPast
+    private var actionInProgress = false
     private let pairing = PairingSession()
     private let log = Logger(subsystem: "wh.zhangjp.lockmini", category: "peripheral")
 
     func start() {
         queue.async {
             guard self.manager == nil else { return }
-            self.rotateNonce(now: Date())
             self.manager = CBPeripheralManager(
                 delegate: self,
                 queue: self.queue,
@@ -107,7 +106,22 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
             peripheral.respond(to: request, withResult: .attributeNotFound)
             return
         }
-        let payload = currentInfo()
+        let id = request.central.identifier
+        let now = Date()
+        if request.offset == 0 {
+            challenges = challenges.filter { $0.value.isValid(at: now) }
+            guard let value = randomBytes(LockMiniIDs.nonceLength) else {
+                challenges[id] = nil
+                peripheral.respond(to: request, withResult: .unlikelyError)
+                return
+            }
+            challenges[id] = NonceWindow(value: value, issuedAt: now)
+        }
+        guard let challenge = challenges[id], challenge.isValid(at: now) else {
+            peripheral.respond(to: request, withResult: .invalidOffset)
+            return
+        }
+        let payload = currentInfo(nonce: challenge.value)
         guard request.offset <= payload.count else {
             peripheral.respond(to: request, withResult: .invalidOffset)
             return
@@ -167,7 +181,7 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
         let needed: Int
         switch opcode {
         case 0x01: needed = 7
-        case 0x02: needed = 42
+        case 0x02, 0x03: needed = 1 + LockMiniIDs.tokenLength + LockMiniIDs.nonceLength + 1
         default:
             partial[id] = nil
             reply(.error(.malformed), to: request.central)
@@ -194,8 +208,8 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
         switch command {
         case .pair(let code):
             handlePair(code, from: central)
-        case .lock(let token, let nonce, let rssi):
-            handleLock(token: token, nonce: nonce, rssi: rssi, from: central)
+        case .lock(let token, let nonce, let rssi, let wakeIfLocked):
+            handleLock(token: token, nonce: nonce, rssi: rssi, wakeIfLocked: wakeIfLocked, from: central)
         }
     }
 
@@ -220,42 +234,35 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
         }
     }
 
-    private func handleLock(token: Data, nonce: Data, rssi: Int, from central: CBCentral) {
+    private func handleLock(token: Data, nonce: Data, rssi: Int, wakeIfLocked: Bool, from central: CBCentral) {
         guard let saved = MacSecretStore.load(), Wire.tokensMatch(saved, token) else {
             reply(.error(.badToken), to: central)
-            rotateNonce(now: Date())
             return
         }
-        let now = Date()
-        if self.nonce.value == Data(repeating: 0, count: LockMiniIDs.nonceLength) {
+        let id = central.identifier
+        guard let challenge = challenges[id], challenge.accepts(nonce, now: Date()) else {
             reply(.error(.badNonce), to: central)
             return
         }
-        guard self.nonce.accepts(nonce, now: now) else {
-            reply(.error(.badNonce), to: central)
-            rotateNonce(now: now)
-            return
-        }
+        challenges[id] = nil
         let preset = PresetStore.load()
         switch decideProximity(rssi: rssi, minimumRSSI: preset.minimumRSSI) {
         case .nearby:
             break
         case .tooFar, .unknown:
             reply(.error(.tooFar), to: central)
-            rotateNonce(now: now)
             log.info("rejected lock, reported rssi \(rssi)")
             return
         }
-        if now.timeIntervalSince(lastLock) < 2 {
-            reply(.alreadyLocked, to: central)
-            rotateNonce(now: now)
+        guard !actionInProgress else {
+            reply(.error(wakeIfLocked ? .busy : .malformed), to: central)
             return
         }
+        actionInProgress = true
         DispatchQueue.main.async {
-            LockScreenAction.lock { result in
+            LockScreenAction.lock(wakeIfLocked: wakeIfLocked) { result in
                 self.queue.async {
-                    self.lastLock = Date()
-                    self.rotateNonce(now: Date())
+                    self.actionInProgress = false
                     switch result {
                     case .locked:
                         self.reply(.locked, to: central)
@@ -264,6 +271,12 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
                     case .alreadyLocked:
                         self.reply(.alreadyLocked, to: central)
                         self.emit(.message(Copy.alreadyLocked))
+                    case .displayWakeRequested:
+                        self.reply(.displayWakeRequested, to: central)
+                        self.emit(.message(Copy.displayWakeRequested))
+                    case .displayWakeFailed:
+                        self.reply(.error(.displayWakeFailed), to: central)
+                        self.emit(.message(Copy.displayWakeFailed))
                     case .needsAccessibility:
                         self.reply(.error(.needsAccessibility), to: central)
                         self.emit(.message(Copy.needsAccessibility))
@@ -276,20 +289,17 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
         }
     }
 
-    private func currentInfo() -> Data {
+    private func currentInfo(nonce: Data) -> Data {
         let payload = InfoPayload(
             paired: MacSecretStore.load() != nil,
             accessibilityGranted: LockScreenAction.isTrusted(),
             machineAllowed: machineAllowed,
             preset: PresetStore.load(),
-            nonce: nonce.value,
-            name: computerName
+            nonce: nonce,
+            name: computerName,
+            supportsDisplayWake: true
         )
         return Wire.encodeInfo(payload) ?? Data([LockMiniIDs.infoVersion])
-    }
-
-    private func rotateNonce(now: Date) {
-        nonce = nonce.rotated(to: randomBytes(LockMiniIDs.nonceLength) ?? Data(repeating: 0, count: 8), now: now)
     }
 
     private func reply(_ response: Response, to central: CBCentral) {
@@ -313,4 +323,10 @@ final class MacPeripheral: NSObject, CBPeripheralManagerDelegate {
         }
         return status == errSecSuccess ? data : nil
     }
+}
+
+private enum LockMiniUUIDs {
+    static let service = CBUUID(string: LockMiniIDs.service)
+    static let command = CBUUID(string: LockMiniIDs.command)
+    static let info = CBUUID(string: LockMiniIDs.info)
 }
