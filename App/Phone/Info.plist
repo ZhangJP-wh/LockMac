@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>锁定 Mac mini</string>
+	<string>LockMac</string>
+	<key>CFBundleName</key>
+	<string>LockMac</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>用来和旁边的 Mac mini 配对，并在你站在旁边时锁屏。</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
