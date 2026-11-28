@@ -11,6 +11,9 @@ final class PhoneModel: ObservableObject {
     @Published var macName = ""
 
     private let sync = PhoneSync()
+    /// True until this foreground visit has already tried to lock.
+    private var lockOnNextOpen = true
+    private var lockGeneration = 0
 
     func start() {
         reload()
@@ -57,29 +60,42 @@ final class PhoneModel: ObservableObject {
         }
     }
 
+    /// Opening an already-paired app locks once. The pairing screen never calls this.
+    func lockIfAlreadyPairedOnOpen() {
+        guard lockOnNextOpen else { return }
+        lockOnNextOpen = false
+        guard PairingStore.token != nil else { return }
+        lock()
+    }
+
+    func noteBackgrounded() {
+        lockOnNextOpen = true
+    }
+
     func lock() {
-        guard let token = PairingStore.token else {
+        guard !busy else { return }
+        guard PairingStore.token != nil else {
             status = Copy.needPair
             isPaired = false
             return
         }
         busy = true
         status = Copy.locking
+        lockGeneration += 1
+        let generation = lockGeneration
         Task {
-            let outcome = await LockMiniClient.shared.lock(token: token)
+            let outcome = await NearbyLock.perform(showPowerAlert: true)
+            guard generation == lockGeneration else { return }
             busy = false
-            if case .locked(let id) = outcome {
-                PairingStore.peripheralID = id
-            }
-            if case .rejected(.badToken) = outcome {
-                PairingStore.forget()
-                isPaired = false
-            }
+            isPaired = PairingStore.token != nil
+            macName = isPaired ? PairingStore.macName : ""
             status = OutcomeCopy.line(for: outcome)
         }
     }
 
     func forget() {
+        lockGeneration += 1
+        busy = false
         PairingStore.forget()
         isPaired = false
         macName = ""

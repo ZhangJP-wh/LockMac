@@ -13,7 +13,7 @@ enum Copy {
     static let alreadyLocked = "Mac mini 本来就是锁屏"
     static let tooFar = "离 Mac mini 太远，没有锁定"
     static let unknownRange = "没法确认你在不在旁边，没有锁定"
-    static let notFound = "找不到 Mac mini。请确认菜单栏工具开着，而且 Mac 没有睡眠。"
+    static let notFound = "找不到 Mac mini。请确认菜单栏工具开着，而且 Mac 没有睡眠或关机。没有锁定。"
     static let timedOut = "Mac mini 没有回应。"
     static let needPair = "还没配对。请先打开手表上的「锁定 Mac」。"
     static let bluetoothOff = "蓝牙没开。"
@@ -64,7 +64,7 @@ enum Copy {
     static let bluetoothReady = "蓝牙已打开，正在等待手表"
     static let bluetoothNotReady = "请先打开 Mac 的蓝牙"
     static let waitingCode = "生成一个 6 位配对码，站在旁边用 iPhone 或手表输入。"
-    static let pairedMac = "已经配对。手表可以锁屏了。"
+    static let pairedMac = "已经配对。在旁边时，手表或 iPhone 都可以锁屏。"
     static let codeCopied = "配对码已复制"
     static let localLocked = "已让这台 Mac 锁屏。如果屏幕没锁上，再检查辅助功能。"
     static let menuOpen = "打开主窗口"
@@ -74,8 +74,8 @@ enum Copy {
     static let lockButton = "锁定屏幕"
     static let codeField = "六位数字"
     static let stepsTitle = "怎么装到手表控制中心"
-    static let phoneLock = "从这部 iPhone 试一次"
-    static let phoneLockHelp = "人要站在 Mac 旁边。真正的一键按钮在手表控制中心里。"
+    static let phoneLock = "锁定屏幕"
+    static let phoneLockHelp = "已经配对时，打开这个 App 就会锁定旁边那一台 Mac mini。太远、找不到、Mac 在睡眠或关机，都不会锁。这个按钮可以再试一次。"
 
     static let steps = [
         "在 Mac mini 上打开「锁定 Mac mini」，看到 6 位配对码。",

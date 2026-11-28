@@ -5,16 +5,7 @@ import Foundation
 /// Apple runs a control's intent in the widget extension, in the background.
 enum WatchLockActions {
     static func lockNearby(showPowerAlert: Bool) async -> String {
-        guard let token = PairingStore.token else { return Copy.needPair }
-        let outcome = await LockMiniClient.shared.lock(token: token, showPowerAlert: showPowerAlert)
-        switch outcome {
-        case .locked(let id), .alreadyLocked(let id):
-            PairingStore.peripheralID = id
-        case .rejected(.badToken):
-            PairingStore.forget()
-        default:
-            break
-        }
+        let outcome = await NearbyLock.perform(showPowerAlert: showPowerAlert)
         return OutcomeCopy.line(for: outcome)
     }
 }
